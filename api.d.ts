@@ -5,7 +5,9 @@ declare const gh: {
   at(repo: string): typeof gh; // a client for owner/name; leaves this client's default unchanged
 
   // Any gh subcommand, no shell: pass each argument separately. `-R <repo>` is added to repo-scoped
-  // commands (pr, issue, run, workflow, release, label, cache, secret, variable) unless you give one.
+  // commands (pr, issue, run, workflow, release, label, cache, secret, variable) unless you give one;
+  // `repo view` gets the repository as its argument, and in `api` endpoints {owner}/{repo} is this
+  // client's repository (not the folder's), with search/* sent as GET even when you pass -f.
   // Acts as well as reads: gh("pr", "comment", "12", "-b", "text"), gh("run", "rerun", id, "--failed"),
   // gh("pr", "merge", "12", "--squash"), gh("issue", "close", "7"). Never throws on a non-zero exit.
   // Refused: `gh auth token` / --show-token (prints the login's token) and --watch (never ends).

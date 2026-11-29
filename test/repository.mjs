@@ -52,7 +52,30 @@ else console.log(JSON.stringify({number:12,statusCheckRollup:[],reviews:[],comme
   await scoped.run("pr", "list", "-R", "ankh/guild");
   const last = JSON.parse(fs.readFileSync(logFile, "utf8").trim().split("\n").at(-1));
   assert.deepEqual(last, ["pr", "list", "-R", "ankh/guild"]);
-  console.log("ok: named repositories work outside a checkout for all four scripts");
+
+  // GitHub has no is:all; it matched nothing, so "all" means no state qualifier.
+  assert.equal((await find({ gh }, { repo: "ankh/watch", query: "lantern", state: "all" })).query, "repo:ankh/watch lantern");
+  assert.equal((await find({ gh }, { repo: "ankh/watch", query: "lantern", state: "closed", kind: "issue" })).query, "repo:ankh/watch lantern is:issue is:closed");
+  // run() keeps the client's repository where gh would take the folder's, and reads search with GET.
+  const callsFrom = (n) => fs.readFileSync(logFile, "utf8").trim().split("\n").slice(n).map(JSON.parse);
+  const before = fs.readFileSync(logFile, "utf8").trim().split("\n").length;
+  await scoped.run("api", "repos/{owner}/{repo}/contents/app");
+  await scoped.run("api", "search/issues", "-f", "q=repo:ankh/watch lantern");
+  await scoped.run("api", "repos/{owner}/{repo}/issues", "-f", "title=Lantern");
+  await scoped.run("api", "search/issues", "-f", "q=x", "-X", "GET");
+  await scoped.run("repo", "view", "--json", "nameWithOwner");
+  await scoped.run("repo", "view", "ankh/guild", "--json", "nameWithOwner");
+  await gh.run("api", "repos/{owner}/{repo}");
+  assert.deepEqual(callsFrom(before), [
+    ["api", "repos/ankh/watch/contents/app"],
+    ["api", "search/issues", "-f", "q=repo:ankh/watch lantern", "--method", "GET"],
+    ["api", "repos/ankh/watch/issues", "-f", "title=Lantern"],
+    ["api", "search/issues", "-f", "q=x", "-X", "GET"],
+    ["repo", "view", "ankh/watch", "--json", "nameWithOwner"],
+    ["repo", "view", "ankh/guild", "--json", "nameWithOwner"],
+    ["api", "repos/{owner}/{repo}"],
+  ]);
+  console.log("ok: named repositories work outside a checkout for all four scripts, in run() and in find's state");
 } finally {
   process.env.PATH = oldPath;
   fs.rmSync(tmp, { recursive: true, force: true });

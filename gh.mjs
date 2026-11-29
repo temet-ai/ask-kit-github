@@ -37,6 +37,19 @@ export function makeGh({ repo, cwd, push }) {
   // gh subcommands that take -R/--repo; for these the default repository is added unless one is given.
   const TAKES_REPO = new Set(["pr", "issue", "run", "workflow", "release", "label", "cache", "secret", "variable", "ruleset", "attestation"]);
   const withRepo = (a) => {
+    if (a[0] === "api" && a[1] && !a[1].startsWith("-")) {
+      // gh fills {owner} and {repo} from the folder it runs in, which is not this client's repository.
+      if (repo) {
+        const [owner, name] = repo.split("/");
+        a = [a[0], a[1].replaceAll("{owner}", owner).replaceAll("{repo}", name), ...a.slice(2)];
+      }
+      // With -f/-F gh sends a POST, and the search API answers a POST with 404; search is read only.
+      const fields = a.some((x) => /^(-f|-F|--field|--raw-field)$/.test(x) || /^--(raw-)?field=/.test(x));
+      if (/^\/?search\//.test(a[1]) && fields && !a.some((x) => /^(-X|--method)/.test(x))) a = [...a, "--method", "GET"];
+      return a;
+    }
+    // gh repo view takes the repository as its argument, not -R.
+    if (repo && a[0] === "repo" && a[1] === "view" && (!a[2] || a[2].startsWith("-"))) return ["repo", "view", repo, ...a.slice(2)];
     if (!repo || !TAKES_REPO.has(a[0]) || a.some((x) => x === "-R" || x.startsWith("--repo"))) return a;
     return [...a, "-R", repo];
   };
