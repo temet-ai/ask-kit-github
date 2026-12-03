@@ -10,6 +10,7 @@ cite = "#<number> for a PR or issue, run <id> for a workflow run, a commit sha, 
 instructions = "instructions.md"
 state_key = "${GITHUB_REPO}"
 acts = ["gh pr comment", "gh pr merge", "gh pr review", "gh run rerun", "gh issue create", "gh issue close", "gh issue comment", "gh label"]
+fits = [{ remote = 'github\.com' }, ".github"]
 
 [[settings]]
 key = "GITHUB_REPO"
